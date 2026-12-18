@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blindfold Scramble Studio — 2BLD & 2MBLD</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-mark" aria-hidden="true">2B</div>
+      <div>
+        <h1 class="app-title">Blindfold Scramble Studio</h1>
+        <p class="app-subtitle">2BLD & 2MBLD Practice Scramble Generator</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div id="engineStatus" class="status-badge status-loading" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="engineStatusText">Loading cubing.js...</span>
+      </div>
+
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle light/dark theme">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Configuration Panel (hidden when printing) -->
+    <section class="panel config-panel no-print" aria-label="Scramble Configuration">
+      <div class="panel-header">
+        <h2>Configuration</h2>
+        <span class="hint">Powered by official WCA random-state scrambles via cubing.js</span>
+      </div>
+
+      <form id="configForm" class="config-grid" novalidate>
+        <div class="form-group">
+          <label for="eventSelect">Event</label>
+          <select id="eventSelect" name="event">
+            <option value="2bld" selected>2x2 Blindfolded (2BLD)</option>
+            <option value="2mbld">2x2 Multi-Blind (2MBLD)</option>
+            <option value="222">2x2x2</option>
+            <option value="333">3x3x3</option>
+            <option value="333bf">3x3 Blindfolded</option>
+            <option value="444">4x4x4</option>
+            <option value="pyram">Pyraminx</option>
+            <option value="skewb">Skewb</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="sessionTitle">Competition Name / Session Title</label>
+          <input
+            id="sessionTitle"
+            name="sessionTitle"
+            type="text"
+            value="2x2 Blindfolded Practice"
+            placeholder="2x2 Blindfolded Practice"
+            maxlength="120"
+          />
+        </div>
+
+        <div class="form-group">
+          <label id="scrambleCountLabel" for="scrambleCount">Number of Scrambles</label>
+          <input
+            id="scrambleCount"
+            name="scrambleCount"
+            type="number"
+            min="1"
+            max="200"
+            value="5"
+          />
+          <small id="scrambleCountHint" class="field-hint">Min: 1, Max: 200</small>
+        </div>
+
+        <div class="form-group" id="extraCountGroup">
+          <label for="extraCount">Extra Scrambles</label>
+          <input
+            id="extraCount"
+            name="extraCount"
+            type="number"
+            min="0"
+            max="100"
+            value="2"
+          />
+          <small class="field-hint">Min: 0, Max: 100</small>
+        </div>
+
+        <div class="form-group toggles-group">
+          <label class="toggle-item" id="randomOrientationWrapper">
+            <input type="checkbox" id="randomOrientationToggle" />
+            <span class="toggle-switch"></span>
+            <span class="toggle-text">
+              <strong>Include Random Orientation Rotations (x, y, z)</strong>
+              <small>Appends 0–2 non-repeating-axis practice rotations (not official WCA)</small>
+            </span>
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="showPreviewsToggle" checked />
+            <span class="toggle-switch"></span>
+            <span class="toggle-text">
+              <strong>Show 2D Cube Previews</strong>
+              <small>Hide for faster rendering on large 2MBLD batches</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button id="generateBtn" class="btn btn-primary" type="submit">
+            Generate Scrambles
+          </button>
+          <button id="clearBtn" class="btn btn-secondary" type="button" disabled>
+            Clear
+          </button>
+        </div>
+      </form>
+
+      <!-- Real Progress Bar -->
+      <div id="progressContainer" class="progress-container hidden" aria-live="polite">
+        <div class="progress-meta">
+          <span id="progressText">Preparing generator...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export & Actions Toolbar (hidden when printing) -->
+    <section class="panel toolbar-panel no-print" aria-label="Export Controls">
+      <div class="toolbar-info">
+        <span id="resultsSummary">No scrambles generated yet.</span>
+      </div>
+      <div class="toolbar-buttons">
+        <button id="copyAllBtn" class="btn btn-secondary" type="button" disabled>Copy All</button>
+        <button id="exportTxtBtn" class="btn btn-secondary" type="button" disabled>Export TXT</button>
+        <button id="exportJsonBtn" class="btn btn-secondary" type="button" disabled>Export JSON</button>
+        <button id="printBtn" class="btn btn-secondary" type="button" disabled>Print / Save PDF</button>
+      </div>
+    </section>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container no-print" aria-live="assertive"></div>
+
+    <!-- Printable Sheet Header -->
+    <section id="sheetHeader" class="sheet-header hidden">
+      <div class="sheet-header-top">
+        <div>
+          <h2 id="sheetTitle">2x2 Blindfolded Practice</h2>
+          <p id="sheetMeta" class="sheet-meta"></p>
+        </div>
+        <div class="sheet-brand">Blindfold Scramble Studio</div>
+      </div>
+      <p id="sheetRotationNotice" class="rotation-disclaimer hidden">
+        Note: Appended rotation sequences (x, y, z) are optional practice additions and are not part of an official WCA scramble.
+      </p>
+    </section>
+
+    <!-- Results Container -->
+    <section id="resultsSection" class="results-section" aria-label="Generated Scrambles">
+      <div id="emptyState" class="panel empty-state">
+        <p>Configure your event and click <strong>Generate Scrambles</strong> to create a sheet.</p>
+      </div>
+      <div id="scrambleList" class="scramble-list"></div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
